@@ -1,0 +1,24 @@
+[Unit]
+Description=job-watch dedicated headless Chromium (CDP :9223)
+After=network-online.target
+
+[Service]
+ExecStart=/usr/lib/chromium/chromium \
+    --headless=new \
+    --user-data-dir=%h/.local/share/job-watch/chromium-profile \
+    --remote-debugging-port=9223 \
+    --password-store=gnome-libsecret \
+    --no-first-run \
+    --no-default-browser-check \
+    --disable-session-crashed-bubble \
+    --hide-crash-restore-bubble \
+    --disable-background-timer-throttling \
+    --disable-backgrounding-occluded-windows \
+    --disable-renderer-backgrounding \
+    --mute-audio \
+    https://mail.google.com/mail/u/0/
+Restart=always
+RestartSec=5
+
+[Install]
+WantedBy=default.target

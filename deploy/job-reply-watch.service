@@ -1,5 +1,6 @@
 [Unit]
 Description=job-watch employer reply watcher
+After=job-watch-browser.service
 
 [Service]
 Type=oneshot

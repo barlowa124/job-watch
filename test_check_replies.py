@@ -190,5 +190,24 @@ class BackendSelection(unittest.TestCase):
             self.assertEqual(cr._backend(), "none")
 
 
+class GmailCdpBodies(unittest.TestCase):
+    def test_fetch_bodies_targets_employer_senders_only(self):
+        mod = mock.Mock()
+        employer_msg = msg(
+            "Iambic <no-reply@ashbyhq.com>", "Application update")
+        other_msg = msg("Random <a@b.com>", "Newsletter")
+        msgs = [employer_msg, other_msg]
+        with mock.patch.object(cr, "_backend", return_value="gmail-cdp"), \
+                mock.patch.object(cr, "_gmail_cdp", return_value=mod):
+            cr.fetch_bodies(msgs, CFG["employer"])
+        mod.fetch_bodies.assert_called_once_with([employer_msg])
+
+    def test_fetch_bodies_noop_when_backend_gone(self):
+        with mock.patch.object(cr, "_backend", return_value="gmail-cdp"), \
+                mock.patch.object(cr, "_gmail_cdp", return_value=None):
+            cr.fetch_bodies(
+                [msg("Iambic <no-reply@ashbyhq.com>", "s")], CFG["employer"])
+
+
 if __name__ == "__main__":
     unittest.main()

@@ -105,11 +105,18 @@ Mail backend — first match wins, or force one with JOB_WATCH_MAIL_BACKEND:
 
 - `JOB_WATCH_IMAP_HOST`/`_USER`/`_PASS` (plus optional `_FOLDERS`, default
   INBOX) in `~/.config/job-watch/env` — IMAP via the stdlib.
-- a signed-in Gmail tab in Chromium started with
-  `--remote-debugging-port=9222` — `gmail-cdp` loads
-  `~/.local/share/job-watch/gmail_cdp.py` and reads the atom feed, which
-  covers unread inbox mail only and gives the ~160-char snippet as the
-  body, so a late-phrased rejection can classify as CONFIRMATION.
+- a signed-in Gmail tab in any Chromium started with a remote debugging
+  port — `gmail-cdp` loads `gmail_cdp.py` (the checkout copy, or
+  `~/.local/share/job-watch/gmail_cdp.py`), merges the rendered inbox
+  rows (read and unread) with the atom feed, and opens employer threads
+  in a background tab for the real body. Threads that fail to render
+  keep their inbox snippet. `JOB_WATCH_CDP_PORT` sets the port
+  (default 9222). On Linux the recommended setup is
+  `deploy/job-watch-browser.service`: a dedicated headless Chromium
+  with its own profile on :9223, so scraping never touches the desktop
+  browser. Its profile needs a Gmail session — copy `Cookies` and
+  `Local State` from a signed-in profile, or launch the same
+  `--user-data-dir` headed once and sign in.
 - macOS with neither of the above — Apple Mail via osascript, inbox + junk.
 
 ```
@@ -122,7 +129,9 @@ launchd: copy `deploy/com.user.jobreplywatch.plist` to `~/Library/LaunchAgents`
 (set the two checkout paths inside it) and `launchctl load` it; it runs every
 30 minutes. systemd: copy `deploy/job-reply-watch.{service,timer}` to
 `~/.config/systemd/user/`, set the checkout path, and
-`systemctl --user enable --now job-reply-watch.timer`.
+`systemctl --user enable --now job-reply-watch.timer`. For the
+gmail-cdp backend also install `deploy/job-watch-browser.service`
+and `systemctl --user enable --now job-watch-browser.service`.
 
 ## Tests
 

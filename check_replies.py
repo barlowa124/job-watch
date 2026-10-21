@@ -14,8 +14,9 @@ reply keywords, deduplicates against seen_replies.json, and reports new hits:
 
 Message bodies are fetched only for employer-domain senders (rare), because
 ATS platforms reuse identical subjects for confirmations and rejections —
-subject alone cannot distinguish them. The gmail-cdp backend sees only
-unread inbox entries and exposes the ~160-char atom snippet as the body.
+subject alone cannot distinguish them. The gmail-cdp backend covers read and
+unread inbox mail and renders each employer thread in a background tab for
+the real body; a thread that fails to render keeps its inbox snippet.
 
 New items are appended to replies.log and shown as a desktop notification.
 State: seen_replies.json. Config: reply_watchlist.json (falls back to
@@ -295,7 +296,9 @@ def fetch_bodies_imap(msgs, employer_domains):
 
 def _gmail_cdp():
     try:
-        sys.path.insert(0, os.path.expanduser("~/.local/share/job-watch"))
+        for d in (os.path.expanduser("~/.local/share/job-watch"), HERE):
+            if d not in sys.path:
+                sys.path.insert(0, d)
         import gmail_cdp
         return gmail_cdp if gmail_cdp.available() else None
     except Exception:
@@ -348,7 +351,13 @@ def fetch_bodies(msgs, employer_domains):
     if backend == "imap":
         return fetch_bodies_imap(msgs, employer_domains)
     if backend == "gmail-cdp":
-        return  # atom feed already carries the lead snippet in 'body'
+        mod = _gmail_cdp()
+        if mod:
+            mod.fetch_bodies([
+                m for m in msgs
+                if any(d in m["sender"].lower() for d in employer_domains)
+            ])
+        return
     ids = []
     for m in msgs:
         hay = m["sender"].lower()
@@ -373,6 +382,19 @@ def fetch_bodies(msgs, employer_domains):
 def sender_addr(sender):
     m = re.search(r"<([^>]+)>", sender)
     return (m.group(1) if m else sender).lower()
+
+
+def _dedup_key(m):
+    """Stable identity across mail sources.
+
+    gmail-cdp merges two sources whose ids disagree: the atom feed keys on
+    message id, the rendered list on thread id, so the same conversation
+    re-enters under a new id when it goes unread -> read. Sender + subject
+    + minute-truncated date is identical from both sources.
+    """
+    s = re.sub(r"\s+", " ", m.get("sender", "")).strip().lower()
+    subj = re.sub(r"\s+", " ", m.get("subject", "")).strip()
+    return f"{s}|{subj}|{m.get('date', '')}"
 
 
 def classify(msg, cfg):
@@ -441,9 +463,12 @@ def main():
 
     new = []
     for m in msgs:
-        if not m["id"] or m["id"] in seen:
+        key = _dedup_key(m)
+        if (m["id"] and m["id"] in seen) or key in seen:
             continue
-        seen.add(m["id"])
+        if m["id"]:
+            seen.add(m["id"])
+        seen.add(key)
         tier = classify(m, cfg)
         if tier:
             m["tier"] = tier
