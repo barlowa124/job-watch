@@ -4,7 +4,9 @@
 Run: python3 -m unittest test_check_replies -v
 """
 
+import os
 import unittest
+from unittest import mock
 
 import check_replies as cr
 
@@ -152,6 +154,40 @@ class NonEmployerPaths(unittest.TestCase):
     def test_unknown_sender_no_match(self):
         m = msg("A <a@b.com>", "Your order shipped", "body")
         self.assertIsNone(cr.classify(m, CFG))
+
+
+class BackendSelection(unittest.TestCase):
+    def setUp(self):
+        env = mock.patch.dict(os.environ, {"JOB_WATCH_MAIL_BACKEND": ""})
+        env.start()
+        self.addCleanup(env.stop)
+
+    def test_explicit_env_wins(self):
+        os.environ["JOB_WATCH_MAIL_BACKEND"] = "gmail-cdp"
+        with mock.patch.object(cr, "IMAP_HOST", "imap.example.com"):
+            self.assertEqual(cr._backend(), "gmail-cdp")
+
+    def test_imap_preferred_when_host_set(self):
+        with mock.patch.object(cr, "IMAP_HOST", "imap.example.com"), \
+                mock.patch.object(cr, "_gmail_cdp", return_value=object()):
+            self.assertEqual(cr._backend(), "imap")
+
+    def test_gmail_cdp_when_no_imap(self):
+        with mock.patch.object(cr, "IMAP_HOST", ""), \
+                mock.patch.object(cr, "_gmail_cdp", return_value=object()):
+            self.assertEqual(cr._backend(), "gmail-cdp")
+
+    def test_applescript_on_macos_fallback(self):
+        with mock.patch.object(cr, "IMAP_HOST", ""), \
+                mock.patch.object(cr, "_gmail_cdp", return_value=None), \
+                mock.patch.object(cr.sys, "platform", "darwin"):
+            self.assertEqual(cr._backend(), "applescript")
+
+    def test_no_backend_on_linux(self):
+        with mock.patch.object(cr, "IMAP_HOST", ""), \
+                mock.patch.object(cr, "_gmail_cdp", return_value=None), \
+                mock.patch.object(cr.sys, "platform", "linux"):
+            self.assertEqual(cr._backend(), "none")
 
 
 if __name__ == "__main__":

@@ -87,20 +87,30 @@ and by the launchd job):
 ADZUNA_APP_ID=...        # developer.adzuna.com, free tier
 ADZUNA_APP_KEY=...
 SERPAPI_KEY=...          # serpapi.com, google_jobs engine
-JOB_WATCH_NOTIFY=0       # disable macOS notification
+JOB_WATCH_NOTIFY=0       # disable desktop notification
 JOB_WATCH_WEBHOOK=...    # POST digest summary as JSON
 ```
 
 ## Reply monitor
 
-`check_replies.py` scans Apple Mail (inbox + junk) for employer replies:
-new messages are matched against `reply_watchlist.json` sender domains and
-reply keywords, classified REJECTION vs REPLY vs CONFIRMATION, appended to
-`replies.log`, and surfaced as a macOS notification. Employer-domain
-messages get their bodies fetched so rejections are caught even when the
-ATS reuses a confirmation-style subject (subject lines alone cannot tell
-them apart). Config and state stay local and are Git-ignored like
-`watchlist.json`.
+`check_replies.py` scans the inbox for employer replies: new messages are
+matched against `reply_watchlist.json` sender domains and reply keywords,
+classified REJECTION vs REPLY vs CONFIRMATION, appended to `replies.log`,
+and surfaced as a desktop notification. Employer-domain messages get their
+bodies fetched so rejections are caught even when the ATS reuses a
+confirmation-style subject (subject lines alone cannot tell them apart).
+Config and state stay local and are Git-ignored like `watchlist.json`.
+
+Mail backend — first match wins, or force one with JOB_WATCH_MAIL_BACKEND:
+
+- `JOB_WATCH_IMAP_HOST`/`_USER`/`_PASS` (plus optional `_FOLDERS`, default
+  INBOX) in `~/.config/job-watch/env` — IMAP via the stdlib.
+- a signed-in Gmail tab in Chromium started with
+  `--remote-debugging-port=9222` — `gmail-cdp` loads
+  `~/.local/share/job-watch/gmail_cdp.py` and reads the atom feed, which
+  covers unread inbox mail only and gives the ~160-char snippet as the
+  body, so a late-phrased rejection can classify as CONFIRMATION.
+- macOS with neither of the above — Apple Mail via osascript, inbox + junk.
 
 ```
 python3 check_replies.py              # check now
@@ -110,7 +120,9 @@ JOB_REPLY_NOTIFY=0 python3 check_replies.py   # no notification
 
 launchd: copy `deploy/com.user.jobreplywatch.plist` to `~/Library/LaunchAgents`
 (set the two checkout paths inside it) and `launchctl load` it; it runs every
-30 minutes.
+30 minutes. systemd: copy `deploy/job-reply-watch.{service,timer}` to
+`~/.config/systemd/user/`, set the checkout path, and
+`systemctl --user enable --now job-reply-watch.timer`.
 
 ## Tests
 

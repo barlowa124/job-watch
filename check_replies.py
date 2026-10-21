@@ -1,8 +1,10 @@
 #!/usr/bin/env python3
-"""Watch Apple Mail for employer replies to job applications.
+"""Watch the inbox for employer replies to job applications.
 
-Queries Mail.app over AppleScript for recent messages in the inbox and junk
-mailbox, matches them against a local watchlist of employer sender domains and
+Queries recent inbox and junk messages through the first available mail
+backend — IMAP when JOB_WATCH_IMAP_HOST is set, the Gmail atom feed via a
+signed-in Chromium session over CDP, or Apple Mail via osascript on macOS —
+and matches them against a local watchlist of employer sender domains and
 reply keywords, deduplicates against seen_replies.json, and reports new hits:
 
 - employer-domain mail whose body declines candidacy   -> tier REJECTION
@@ -12,9 +14,10 @@ reply keywords, deduplicates against seen_replies.json, and reports new hits:
 
 Message bodies are fetched only for employer-domain senders (rare), because
 ATS platforms reuse identical subjects for confirmations and rejections —
-subject alone cannot distinguish them.
+subject alone cannot distinguish them. The gmail-cdp backend sees only
+unread inbox entries and exposes the ~160-char atom snippet as the body.
 
-New items are appended to replies.log and shown as a macOS notification.
+New items are appended to replies.log and shown as a desktop notification.
 State: seen_replies.json. Config: reply_watchlist.json (falls back to
 reply_watchlist.example.json). Run `python3 check_replies.py` to check now,
 `--quiet` to suppress stdout, `--hours N` to change the lookback window.
@@ -48,8 +51,8 @@ LOG = os.path.join(HERE, "replies.log")
 
 LOOKBACK_HOURS = 72
 
-# Mail backend: Apple Mail via osascript on macOS; IMAP (stdlib) when
-# JOB_WATCH_IMAP_HOST is set — the only backend available on Linux.
+# Mail backend precedence (see _backend): IMAP when JOB_WATCH_IMAP_HOST is
+# set, then the Gmail atom feed via Chromium CDP, then osascript on macOS.
 IMAP_HOST = os.environ.get("JOB_WATCH_IMAP_HOST", "")
 IMAP_PORT = int(os.environ.get("JOB_WATCH_IMAP_PORT", "993"))
 IMAP_USER = os.environ.get("JOB_WATCH_IMAP_USER", "")
@@ -290,14 +293,38 @@ def fetch_bodies_imap(msgs, employer_domains):
             pass
 
 
-def fetch_messages(hours):
+def _gmail_cdp():
+    try:
+        sys.path.insert(0, os.path.expanduser("~/.local/share/job-watch"))
+        import gmail_cdp
+        return gmail_cdp if gmail_cdp.available() else None
+    except Exception:
+        return None
+
+
+def _backend():
+    explicit = os.environ.get("JOB_WATCH_MAIL_BACKEND", "")
+    if explicit:
+        return explicit
     if IMAP_HOST:
+        return "imap"
+    if _gmail_cdp():
+        return "gmail-cdp"
+    return "applescript" if sys.platform == "darwin" else "none"
+
+
+def fetch_messages(hours):
+    backend = _backend()
+    if backend == "imap":
         return fetch_messages_imap(hours)
-    if sys.platform != "darwin":
+    if backend == "gmail-cdp":
+        return _gmail_cdp().fetch_messages(hours)
+    if backend != "applescript":
         raise RuntimeError(
             "no mail backend on this platform: set JOB_WATCH_IMAP_HOST, "
             "JOB_WATCH_IMAP_USER, JOB_WATCH_IMAP_PASS in "
-            "~/.config/job-watch/env")
+            "~/.config/job-watch/env (or sign into Gmail in Chromium for "
+            "the gmail-cdp backend)")
     msgs = []
     for line in _run_osascript(APPLESCRIPT % hours).splitlines():
         parts = line.split("\t")
@@ -317,8 +344,11 @@ def fetch_messages(hours):
 
 def fetch_bodies(msgs, employer_domains):
     """Fill msg['body'] for employer-domain messages via a targeted id lookup."""
-    if IMAP_HOST:
+    backend = _backend()
+    if backend == "imap":
         return fetch_bodies_imap(msgs, employer_domains)
+    if backend == "gmail-cdp":
+        return  # atom feed already carries the lead snippet in 'body'
     ids = []
     for m in msgs:
         hay = m["sender"].lower()

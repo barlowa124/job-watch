@@ -1,0 +1,8 @@
+[Unit]
+Description=job-watch employer reply watcher
+
+[Service]
+Type=oneshot
+EnvironmentFile=-%h/.config/job-watch/env
+WorkingDirectory=/ABSOLUTE/PATH/TO/job-watch
+ExecStart=/usr/bin/python3 /ABSOLUTE/PATH/TO/job-watch/check_replies.py --quiet
