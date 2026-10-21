@@ -28,6 +28,7 @@ Env vars (optional):
 import json
 import os
 import re
+import shutil
 import subprocess
 import sys
 import urllib.parse
@@ -421,12 +422,18 @@ def notify(count, new_relevant_titles, digest_path):
             pass
     if os.environ.get("JOB_WATCH_NOTIFY", "1") == "0" or count == 0:
         return
-    if sys.platform != "darwin":
-        return
-    subprocess.run(
-        ["osascript", "-e",
-         f'display notification "{count} new relevant posting(s)" '
-         f'with title "job-watch"'], check=False)
+    if sys.platform == "darwin":
+        subprocess.run(
+            ["osascript", "-e",
+             f'display notification "{count} new relevant posting(s)" '
+             f'with title "job-watch"'], check=False)
+    else:
+        cmd = (["omarchy", "notification", "send", "job-watch",
+                f"{count} new relevant posting(s)"]
+               if shutil.which("omarchy")
+               else ["notify-send", "job-watch",
+                     f"{count} new relevant posting(s)"])
+        subprocess.run(cmd, check=False)
 
 
 def main():

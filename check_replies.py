@@ -20,12 +20,25 @@ reply_watchlist.example.json). Run `python3 check_replies.py` to check now,
 `--quiet` to suppress stdout, `--hours N` to change the lookback window.
 """
 
+import datetime
+import email
+import email.header
+import imaplib
 import json
 import os
 import re
+import shutil
 import subprocess
 import sys
 import time
+from pathlib import Path
+
+_env_file = Path.home() / ".config" / "job-watch" / "env"
+if _env_file.exists():
+    for _line in _env_file.read_text().splitlines():
+        if "=" in _line and not _line.lstrip().startswith("#"):
+            _k, _, _v = _line.partition("=")
+            os.environ.setdefault(_k.strip(), _v.strip())
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 CONFIG = os.path.join(HERE, "reply_watchlist.json")
@@ -34,6 +47,18 @@ SEEN = os.path.join(HERE, "seen_replies.json")
 LOG = os.path.join(HERE, "replies.log")
 
 LOOKBACK_HOURS = 72
+
+# Mail backend: Apple Mail via osascript on macOS; IMAP (stdlib) when
+# JOB_WATCH_IMAP_HOST is set — the only backend available on Linux.
+IMAP_HOST = os.environ.get("JOB_WATCH_IMAP_HOST", "")
+IMAP_PORT = int(os.environ.get("JOB_WATCH_IMAP_PORT", "993"))
+IMAP_USER = os.environ.get("JOB_WATCH_IMAP_USER", "")
+IMAP_PASS = os.environ.get("JOB_WATCH_IMAP_PASS", "")
+IMAP_FOLDERS = [
+    f.strip()
+    for f in os.environ.get("JOB_WATCH_IMAP_FOLDERS", "INBOX").split(",")
+    if f.strip()
+]
 
 APPLESCRIPT = """
 tell application "Mail"
@@ -143,7 +168,136 @@ def _run_osascript(script, timeout=240):
     return out.stdout
 
 
+def _imap_connect():
+    conn = imaplib.IMAP4_SSL(IMAP_HOST, IMAP_PORT)
+    conn.login(IMAP_USER, IMAP_PASS)
+    return conn
+
+
+def _decode_header(value):
+    if not value:
+        return ""
+    out = []
+    for text, enc in email.header.decode_header(value):
+        out.append(
+            text.decode(enc or "utf-8", errors="replace")
+            if isinstance(text, bytes) else text)
+    return "".join(out)
+
+
+def _body_text(raw):
+    msg = email.message_from_bytes(raw)
+    payload = None
+    if msg.is_multipart():
+        for part in msg.walk():
+            if part.get_content_type() == "text/plain":
+                payload = part
+                break
+    else:
+        payload = msg
+    if payload is None:
+        return ""
+    data = payload.get_payload(decode=True) or b""
+    text = data.decode(
+        payload.get_content_charset() or "utf-8", errors="replace")
+    return " ".join(text.split())[:4000]
+
+
+def fetch_messages_imap(hours):
+    cutoff = time.time() - hours * 3600
+    since = time.strftime("%d-%b-%Y", time.gmtime(cutoff))
+    msgs = []
+    conn = _imap_connect()
+    try:
+        for folder in IMAP_FOLDERS:
+            if conn.select(f'"{folder}"', readonly=True)[0] != "OK":
+                continue
+            typ, data = conn.search(None, "SINCE", since)
+            if typ != "OK" or not data or not data[0]:
+                continue
+            uids = data[0].split()
+            for i in range(0, len(uids), 200):
+                batch = b",".join(uids[i:i + 200])
+                typ, data = conn.fetch(
+                    batch,
+                    "(UID INTERNALDATE "
+                    "BODY.PEEK[HEADER.FIELDS (FROM SUBJECT)])")
+                if typ != "OK":
+                    continue
+                for part in data:
+                    if not isinstance(part, tuple):
+                        continue
+                    meta, raw = part
+                    uid_m = re.search(rb"UID (\d+)", meta)
+                    date_m = re.search(rb'INTERNALDATE "([^"]+)"', meta)
+                    if not uid_m or not date_m:
+                        continue
+                    epoch = datetime.datetime.strptime(
+                        date_m.group(1).decode(),
+                        "%d-%b-%Y %H:%M:%S %z").timestamp()
+                    if epoch < cutoff:
+                        continue
+                    hdr = email.message_from_bytes(raw)
+                    msgs.append({
+                        "id": f"{folder}:{uid_m.group(1).decode()}",
+                        "date": time.strftime(
+                            "%Y-%m-%d %H:%M", time.localtime(epoch)),
+                        "sender": _decode_header(hdr.get("From", "")),
+                        "subject": _decode_header(hdr.get("Subject", "")),
+                        "body": "",
+                    })
+    finally:
+        try:
+            conn.logout()
+        except Exception:
+            pass
+    return msgs
+
+
+def fetch_bodies_imap(msgs, employer_domains):
+    by_folder = {}
+    for m in msgs:
+        hay = m["sender"].lower()
+        if any(d in hay for d in employer_domains):
+            folder, _, uid = m["id"].rpartition(":")
+            by_folder.setdefault(folder, []).append(uid)
+    if not by_folder:
+        return
+    conn = _imap_connect()
+    try:
+        for folder, uids in by_folder.items():
+            if conn.select(f'"{folder}"', readonly=True)[0] != "OK":
+                continue
+            typ, data = conn.uid("fetch", ",".join(uids), "(BODY.PEEK[])")
+            if typ != "OK":
+                continue
+            bodies = {}
+            for part in data:
+                if not isinstance(part, tuple):
+                    continue
+                meta, raw = part
+                uid_m = re.search(rb"UID (\d+)", meta)
+                if uid_m:
+                    bodies[uid_m.group(1).decode()] = _body_text(raw)
+            for m in msgs:
+                f, _, uid = m["id"].rpartition(":")
+                if f == folder and uid in bodies:
+                    m["body"] = bodies[uid]
+    finally:
+        try:
+            conn.logout()
+        except Exception:
+            pass
+
+
 def fetch_messages(hours):
+    if IMAP_HOST:
+        return fetch_messages_imap(hours)
+    if sys.platform != "darwin":
+        raise RuntimeError(
+            "no mail backend on this platform: set JOB_WATCH_IMAP_HOST, "
+            "JOB_WATCH_IMAP_USER, JOB_WATCH_IMAP_PASS in "
+            "~/.config/job-watch/env")
     msgs = []
     for line in _run_osascript(APPLESCRIPT % hours).splitlines():
         parts = line.split("\t")
@@ -163,6 +317,8 @@ def fetch_messages(hours):
 
 def fetch_bodies(msgs, employer_domains):
     """Fill msg['body'] for employer-domain messages via a targeted id lookup."""
+    if IMAP_HOST:
+        return fetch_bodies_imap(msgs, employer_domains)
     ids = []
     for m in msgs:
         hay = m["sender"].lower()
@@ -224,14 +380,17 @@ def notify(title, body):
         return
     safe_t = title.replace('"', "'")[:80]
     safe_b = body.replace('"', "'")[:180]
-    subprocess.run(
-        [
+    if sys.platform == "darwin":
+        cmd = [
             "osascript",
             "-e",
             f'display notification "{safe_b}" with title "{safe_t}"',
-        ],
-        capture_output=True,
-    )
+        ]
+    elif shutil.which("omarchy"):
+        cmd = ["omarchy", "notification", "send", safe_t, safe_b]
+    else:
+        cmd = ["notify-send", safe_t, safe_b]
+    subprocess.run(cmd, capture_output=True)
 
 
 def main():

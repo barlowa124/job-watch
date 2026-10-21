@@ -15,6 +15,7 @@ to check now, `--quiet` to suppress stdout. Requires `gh` authenticated.
 
 import json
 import os
+import shutil
 import subprocess
 import sys
 import time
@@ -54,14 +55,17 @@ def notify(title, body):
         return
     safe_t = title.replace('"', "'")[:80]
     safe_b = body.replace('"', "'")[:180]
-    subprocess.run(
-        [
+    if sys.platform == "darwin":
+        cmd = [
             "osascript",
             "-e",
             f'display notification "{safe_b}" with title "{safe_t}"',
-        ],
-        capture_output=True,
-    )
+        ]
+    elif shutil.which("omarchy"):
+        cmd = ["omarchy", "notification", "send", safe_t, safe_b]
+    else:
+        cmd = ["notify-send", safe_t, safe_b]
+    subprocess.run(cmd, capture_output=True)
 
 
 def check_pr(repo, number, seen_key, seen, events):
