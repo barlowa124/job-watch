@@ -111,12 +111,14 @@ Mail backend — first match wins, or force one with JOB_WATCH_MAIL_BACKEND:
   rows (read and unread) with the atom feed, and opens employer threads
   in a background tab for the real body. Threads that fail to render
   keep their inbox snippet. `JOB_WATCH_CDP_PORT` sets the port
-  (default 9222). On Linux the recommended setup is
-  `deploy/job-watch-browser.service`: a dedicated headless Chromium
-  with its own profile on :9223, so scraping never touches the desktop
-  browser. Its profile needs a Gmail session — copy `Cookies` and
-  `Local State` from a signed-in profile, or launch the same
-  `--user-data-dir` headed once and sign in.
+  (default 9222). On Linux/Hyprland the recommended setup is
+  `deploy/job-watch-browser.service`: a dedicated headed Chromium with
+  its own profile on :9223, confined to a phantom compositor output so
+  it renders like a normal browser (no headless anti-bot tells) yet can
+  never appear on a monitor or take focus. That setup needs the
+  workspace and window rules in deploy notes, plus a Gmail session in
+  the profile — copy `Cookies` and `Local State` from a signed-in
+  profile, or launch the same `--user-data-dir` once and sign in.
 - macOS with neither of the above — Apple Mail via osascript, inbox + junk.
 
 ```

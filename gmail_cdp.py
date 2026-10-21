@@ -12,9 +12,9 @@ Uses Chrome DevTools Protocol on 127.0.0.1:9222. Two data paths:
 
 Background tabs never take focus, and opening a conversation in one does
 not mark it read. Requires: Chromium running with a remote debugging
-port — the dedicated headless instance (job-watch-browser.service,
-profile ~/.local/share/job-watch/chromium-profile) or any signed-in
-Chromium — and an active Gmail login. JOB_WATCH_CDP_PORT overrides the
+port — the dedicated instance (job-watch-browser.service, profile
+~/.local/share/job-watch/chromium-profile) or any signed-in Chromium —
+and an active Gmail login. JOB_WATCH_CDP_PORT overrides the
 default 9222.
 """
 import datetime

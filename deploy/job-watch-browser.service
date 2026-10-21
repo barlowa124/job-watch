@@ -1,22 +1,13 @@
 [Unit]
-Description=job-watch dedicated headless Chromium (CDP :9223)
+Description=job-watch dedicated Chromium on headless output (CDP :9223)
 After=network-online.target
 
 [Service]
-ExecStart=/usr/lib/chromium/chromium \
-    --headless=new \
-    --user-data-dir=%h/.local/share/job-watch/chromium-profile \
-    --remote-debugging-port=9223 \
-    --password-store=gnome-libsecret \
-    --no-first-run \
-    --no-default-browser-check \
-    --disable-session-crashed-bubble \
-    --hide-crash-restore-bubble \
-    --disable-background-timer-throttling \
-    --disable-backgrounding-occluded-windows \
-    --disable-renderer-backgrounding \
-    --mute-audio \
-    https://mail.google.com/mail/u/0/
+# run-browser.sh: copy deploy/run-browser.sh to
+# ~/.local/share/job-watch/run-browser.sh (it is not the checkout path).
+# Requires the workspace + window rules for HEADLESS-JW / chromium-jobwatch
+# described in the README's gmail-cdp section.
+ExecStart=%h/.local/share/job-watch/run-browser.sh
 Restart=always
 RestartSec=5
 
