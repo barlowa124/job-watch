@@ -1,0 +1,93 @@
+{
+  "status": "done",
+  "repo_url": "https://github.com/barlowa124/k8s-platform-lab",
+  "commit_sha": "30862fc7d0b6a9ecc4631db69bd552f4bced5b7d",
+  "setup_commands": [
+    "see docs/setup.md for the user-space toolchain",
+    "export PATH=$HOME/.local/opt/k8s-lab/bin:$PATH",
+    "bash scripts/up.sh",
+    "bash scripts/e2e.sh"
+  ],
+  "test_command": "go test ./...",
+  "test_result": {
+    "pass": 5,
+    "fail": 0,
+    "note": "5 passed; 0 failed"
+  },
+  "results": [
+    {
+      "metric": "Unit tests",
+      "value": "5 passed",
+      "artifact_path": "results/go_test.log"
+    },
+    {
+      "metric": "Terraform apply",
+      "value": "3 resources created",
+      "artifact_path": "results/tf_apply.log"
+    },
+    {
+      "metric": "Controller reconcile",
+      "value": "tf-demo -> Deployment 2/2 Ready + Service, status phase=Ready",
+      "artifact_path": "results/controller_state.log"
+    },
+    {
+      "metric": "GitOps initial apply",
+      "value": "3 objects created",
+      "artifact_path": "results/gitops_apply1.log"
+    },
+    {
+      "metric": "Drift correction",
+      "value": "out-of-band scale to 5 returned to desired 3",
+      "artifact_path": "results/gitops_apply3.log"
+    },
+    {
+      "metric": "Cluster shape",
+      "value": "1 kwok node Ready, all pods Running",
+      "artifact_path": "results/final_state.log"
+    },
+    {
+      "metric": "Rolling upgrade",
+      "value": "store-front nginx:1.27 -> nginx:1.28 rolled out in 198 ms; new ReplicaSet 3/3 Ready, old scaled to 0",
+      "artifact_path": "results/recovery.log"
+    },
+    {
+      "metric": "Pod-kill recovery",
+      "value": "one pva-tf-demo pod deleted, replacement Running and Ready in 176 ms",
+      "artifact_path": "results/recovery.log"
+    },
+    {
+      "metric": "Controller metrics",
+      "value": "previewctl_reconciles_total 16, previewctl_apps_managed 2, previewctl_reconcile_errors_total 0",
+      "artifact_path": "results/recovery.log"
+    },
+    {
+      "metric": "Tracing",
+      "value": "52 previewapp.reconcile OTel spans in controller log",
+      "artifact_path": "results/previewctl.log"
+    }
+  ],
+  "resume_bullets": [
+    "Bootstrapped a Kubernetes control plane entirely in user space (etcd, API server, controller-manager, scheduler) with a kwok-simulated node, no Docker and no root.",
+    "Wrote a Go PreviewApp controller with client-go plus a one-way GitOps sync loop doing server-side apply and drift correction, exporting Prometheus metrics and OTel spans; measured a 198 ms rolling upgrade and 176 ms pod-kill recovery.",
+    "Managed cluster resources with Terraform's kubernetes provider including a kubernetes_manifest PreviewApp CR and an import-adopted namespace."
+  ],
+  "skills_shown": [
+    "Kubernetes internals: API server, controller-manager, scheduler, etcd, CRDs",
+    "Go client-go controllers and dynamic client",
+    "server-side apply and field managers",
+    "GitOps reconcile loops and drift correction",
+    "Terraform kubernetes provider",
+    "kwok node simulation",
+    "user-space toolchain setup without root or Docker"
+  ],
+  "limits": [
+    "No container runtime exists; kwok simulates kubelet so pods report Running without running containers.",
+    "Single non-HA control plane on 127.0.0.1 with token auth and AlwaysAllow.",
+    "gitopsd is one-way apply only: no prune, sync waves, health assessment, or multi-source tracking.",
+    "The controller handles create and update only; deletion relies on owner-reference GC.",
+    "up.sh assumes amd64 Linux with ports 6443 and 2379 free."
+  ],
+  "target_reqs": [
+    "Twilio Software Engineer, Platform Engineering (L2), req 8026207"
+  ]
+}

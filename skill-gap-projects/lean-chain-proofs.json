@@ -1,0 +1,65 @@
+{
+  "status": "done",
+  "repo_url": "https://github.com/barlowa124/lean-chain-proofs",
+  "commit_sha": "9464a3c3e4799e1203d22019c2bd686a5d8a857b",
+  "setup_commands": [
+    "install Lean 4.35.0 (tarball from github.com/leanprover/lean4 releases) to ~/.local/opt/lean",
+    "export PATH=$HOME/.local/opt/lean/bin:$PATH",
+    "lake build"
+  ],
+  "test_command": "lake build ChainProofs && python3 tools/propose.py --check-gold",
+  "test_result": {
+    "pass": 8,
+    "fail": 0,
+    "note": "gold lemma set 8/8 kernel-checked by tools/propose.py --check-gold; lake build compiles with zero errors and no sorry"
+  },
+  "results": [
+    {
+      "metric": "Proved theorems",
+      "value": "6 theorems on the abstract chain: prefix validity (append-only), pinned next-link, one-bad-link falsity, tamper detection, deletion detection",
+      "artifact_path": "ChainProofs/Chain.lean"
+    },
+    {
+      "metric": "Concrete evaluation",
+      "value": "all #eval expectations correct on a Nat mixer-hash instance (valid/tampered/deleted/appended chains)",
+      "artifact_path": "ChainProofs/Spec.lean"
+    },
+    {
+      "metric": "AI-assisted proof pass rate",
+      "value": "qwen3-coder:30b 0/8, gemma3:27b 1/8 on a fixed 8-lemma set, kernel-checked",
+      "artifact_path": "results/propose_log.json"
+    },
+    {
+      "metric": "Elaboration profile",
+      "value": "38 declarations timed, max 4 ms",
+      "artifact_path": "results/elab_profile.md"
+    },
+    {
+      "metric": "Build output committed",
+      "value": ".lake/build oleans and IR committed per brief",
+      "artifact_path": ".lake/build/"
+    }
+  ],
+  "resume_bullets": [
+    "Formalized a hash-chain receipt verifier in Lean 4 and proved prefix stability, pinned extension, tamper detection, and middle-deletion detection without sorry, stating collision resistance as an explicit injectivity hypothesis.",
+    "Built a kernel-checked AI proof tool over a fixed eight-lemma set: committed runs score qwen3-coder:30b 0/8 and gemma3:27b 1/8.",
+    "Wrote a per-declaration elaboration profiler that instruments Lean sources with #time and reports 38 declaration timings, max 4 ms."
+  ],
+  "skills_shown": [
+    "Lean 4 theorem proving without Mathlib",
+    "formal spec of a production verifier",
+    "inductive proofs over list structure",
+    "explicit cryptographic hypotheses (injectivity)",
+    "AI-assisted prover with kernel verification",
+    "elaboration-time profiling tooling"
+  ],
+  "limits": [
+    "entryHash is abstract; concrete hash properties (e.g. SHA-256) are out of scope beyond the injectivity hypothesis.",
+    "Model omits sequence numbers, signatures, and checkpoint receipts; it captures core hash-link structure.",
+    "Detection theorems cover non-final positions; last-entry tampering is covered by the real system's closing checkpoint.",
+    "Profiler's command splitter is a column-0 keyword heuristic tuned to this repo's style."
+  ],
+  "target_reqs": [
+    "Beneficial AI Foundation Research Engineer (remote)"
+  ]
+}

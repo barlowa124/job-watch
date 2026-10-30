@@ -1,0 +1,73 @@
+{
+  "status": "complete",
+  "repo_url": "https://github.com/barlowa124/agent-incident-hunt",
+  "commit_sha": "83890a0631c78acca0d48b072c496a07122684b2",
+  "setup_commands": [
+    "python3 -m pip install pytest pyyaml",
+    "cd agent-incident-hunt"
+  ],
+  "test_command": "python3 -m pytest tests/ -q",
+  "test_result": {
+    "pass": 12,
+    "fail": 0,
+    "note": "12 unit tests over evidence-chain integrity and decoy detection rules; no network required"
+  },
+  "results": [
+    {
+      "metric": "evidence_chain_entries",
+      "value": "163 hash-chained entries, all artifacts verified by python3 -m hunt.evidence evidence",
+      "artifact_path": "evidence/chain.jsonl"
+    },
+    {
+      "metric": "case_files",
+      "value": "5 case files from real public sources with evidence-hash bindings",
+      "artifact_path": "cases/"
+    },
+    {
+      "metric": "keyword_sweep",
+      "value": "19 AIID agent incidents plus 51 HN observations from keyword:agent over newest 200 cite records",
+      "artifact_path": "results/pivots/"
+    },
+    {
+      "metric": "decoy_detection",
+      "value": "14/15 labeled runs classified correctly (agent_llm 2/3, all others 3/3)",
+      "artifact_path": "results/decoy_eval.json"
+    },
+    {
+      "metric": "collectors",
+      "value": "5 public sources: AIID page-data, urlscan.io search, Wayback CDX, gh search, HN Algolia",
+      "artifact_path": "hunt/collectors/"
+    },
+    {
+      "metric": "triage_records",
+      "value": "deterministic rubric plus local-LLM rationale recorded per observation",
+      "artifact_path": "results/triage_cases.json"
+    }
+  ],
+  "resume_bullets": [
+    "Built a passive OSINT pipeline over five public sources feeding a hash-chained evidence store with SHA-256 content addressing, holding 163 tamper-evident entries across five case files.",
+    "Wrote a localhost decoy service with canary tokens and detection rules that separated scripted agents, LLM-steered agents, bots, and browsers, identifying 14 of 15 labeled runs correctly.",
+    "Produced five evidence-bound case files on real AI-agent incidents covering supply-chain compromise through prompt injection and unauthorized government-portal access, each with confirmed-versus-inferred separation and ATLAS or ATT&CK mapping."
+  ],
+  "skills_shown": [
+    "OSINT collection over public sources without logins",
+    "Indicator pivoting across five sources",
+    "Evidence preservation: SHA-256 content addressing, hash-chained log, integrity replay",
+    "Triage rubric design with an LLM-assisted rationale step",
+    "Canary tokens and decoy web services",
+    "Detection rules evaluated on labeled traffic",
+    "ATT&CK and ATLAS incident mapping",
+    "Python tooling and pytest"
+  ],
+  "limits": [
+    "AIID GraphQL requires login since bot mitigation, so collection uses public sitemap XML and Gatsby page-data JSON instead.",
+    "AIID keyword search scans the newest 200 cite records rather than the full catalog because no public full-text endpoint exists without login.",
+    "The hash chain detects tampering and mid-chain deletion but cannot detect truncation of its own tail; a test pins that limit.",
+    "The browser class is a headless Chromium stand-in and all decoy traffic is lab-generated on localhost, not field measurement.",
+    "The LLM step is a local 4B model recorded as rationale, not ground truth; heuristic scores are the reproducible half of triage.",
+    "The LLM-steered agent was detected in 2 of 3 runs; the third stalled on model latency and resembled a probe."
+  ],
+  "target_reqs": [
+    "Apart Research AI Cyber Threat Researcher (OSINT)"
+  ]
+}

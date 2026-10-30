@@ -1,0 +1,88 @@
+{
+  "status": "done",
+  "repo_url": "https://github.com/barlowa124/agent-syscall-trace",
+  "commit_sha": "3fdca382aff82a5def1b08cbf02e2e336d97dae1",
+  "setup_commands": [
+    "cargo build --release",
+    "bash scripts/demo.sh"
+  ],
+  "test_command": "cargo test",
+  "test_result": {
+    "pass": 9,
+    "fail": 0,
+    "note": "9 passed; 0 failed"
+  },
+  "results": [
+    {
+      "metric": "Integration tests",
+      "value": "9 passed",
+      "artifact_path": "tests/adversarial.rs"
+    },
+    {
+      "metric": "Receipt entries in demo run",
+      "value": "80 lines: 70 events, 9 checkpoints, 1 closing receipt",
+      "artifact_path": "results/receipts.jsonl"
+    },
+    {
+      "metric": "Clean chain verify",
+      "value": "OK: chain intact",
+      "artifact_path": "results/verify.txt"
+    },
+    {
+      "metric": "Tampered chain verify",
+      "value": "FAIL hash mismatch at 3 lines",
+      "artifact_path": "results/verify_tampered.txt"
+    },
+    {
+      "metric": "Per-syscall ptrace overhead",
+      "value": "~79 us",
+      "artifact_path": "results/bench.txt"
+    },
+    {
+      "metric": "Flow hashing throughput",
+      "value": "~5.27M frames/s",
+      "artifact_path": "results/bench.txt"
+    },
+    {
+      "metric": "Blocked connect in demo",
+      "value": "connect to 10.9.9.2:8888 -> -ENOSYS",
+      "artifact_path": "results/receipts.jsonl"
+    },
+    {
+      "metric": "Merkle-committed flows",
+      "value": 2,
+      "artifact_path": "results/receipts.jsonl"
+    }
+  ],
+  "resume_bullets": [
+    "Built a Rust ptrace supervisor that normalizes execve, openat, socket, connect, io_uring, fork, and exit events across a traced process tree, with allow/flag/block decisions evaluated at syscall-entry stops and disallowed calls rewritten to -ENOSYS.",
+    "Designed an evidence pipeline with an Ed25519-signed job manifest, SHA-256 hash-chained receipts, and signed checkpoints; the verify command catches mid-chain edits, deletions, and truncation in the committed adversarial suite.",
+    "Ran network evidence collection inside user and network namespaces owned by the run, tapping the veth with AF_PACKET and committing per-flow metadata into a Merkle root cross-checked against the manifest."
+  ],
+  "skills_shown": [
+    "Rust systems programming",
+    "ptrace process-tree supervision",
+    "seccomp-adjacent syscall policy enforcement",
+    "Ed25519 signing and verification",
+    "hash-chained tamper-evident logging",
+    "user and network namespace orchestration",
+    "AF_PACKET flow capture without payload retention",
+    "Merkle commitment",
+    "threat modeling",
+    "adversarial integration testing"
+  ],
+  "limits": [
+    "io_uring ops inside the ring are not per-op traced; setup and enter are flagged as an unmonitored channel.",
+    "Tail truncation inside the last checkpoint window shows only as a missing closed signature.",
+    "Flow records cover IPv4 TCP/UDP on the veth only.",
+    "Payloads are never captured; byte counts only.",
+    "--netns needs unshare -Urn; the test skips where unavailable.",
+    "eBPF is not used because this account lacks CAP_BPF.",
+    "ptrace costs ~79 us per syscall in this build.",
+    "TOCTOU on path/sockaddr reads is possible in principle; documented in the threat model."
+  ],
+  "target_reqs": [
+    "Cefense Founding Engineer (Remote US)",
+    "Lucid Computing Member of Technical Staff (Remote allowed)"
+  ]
+}

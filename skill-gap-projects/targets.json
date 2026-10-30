@@ -1,0 +1,133 @@
+{
+  "purpose": "Live postings skipped for a missing skill. Each project closes that gap so the job-search chat can apply and cite the repo. Degree, years and location gates are excluded because a project cannot close them.",
+  "builder_session": "ses_e9ef6109effenLzJyCxmDZml9B (opencode chat titled 'github porjects')",
+  "verified_on": "2026-10-30",
+  "projects": [
+    {
+      "priority": 1,
+      "repo": "mmu-verification",
+      "gap": "SystemVerilog, constrained random, functional coverage, SVA, memory subsystem",
+      "targets": [
+        {
+          "company": "NVIDIA",
+          "role": "ASIC Verification Engineer, Memory Management - New College Grad 2027",
+          "req": "JR2026341",
+          "location": "Durham NC (also Madison AL, Hillsboro OR)",
+          "url": "https://nvidia.wd5.myworkdayjobs.com/NVIDIAExternalCareerSite/job/US-NC-Durham/ASIC-Verification-Engineer--Memory-Management---New-College-Grad-2027_JR2026341",
+          "live_check": "Workday CXS canApply true on 2026-10-30; JD says applications accepted at least until 2026-10-02, so it can close without notice"
+        },
+        {
+          "company": "Marvell",
+          "role": "Design Verification Intern, MS - Summer 2027",
+          "req": "2604506",
+          "location": "Morrisville NC (also Santa Clara, Austin, Westborough, Boise)",
+          "url": "https://marvell.wd1.myworkdayjobs.com/MarvellCareers/job/Santa-Clara-CA/Design-Verification-Intern--MS---Summer-2027_2604506-1",
+          "live_check": "Workday CXS canApply true on 2026-10-30; graduation window Fall 2027 to Summer 2028 fits January 2028",
+          "caveat": "Asks for a master's in EE, CE or a related field. Current master's is Biomanufacturing; the form must state that truthfully."
+        }
+      ]
+    },
+    {
+      "priority": 2,
+      "repo": "agent-incident-hunt",
+      "gap": "OSINT, threat hunting, indicator pivoting, evidence handling",
+      "deadline": "2026-11-03 end of day AoE",
+      "targets": [
+        {
+          "company": "Apart Research",
+          "role": "AI Cyber Threat Researcher (OSINT)",
+          "location": "Remote",
+          "url": "https://apartresearch.com/careers/ai-cyber-threat-researcher-osint",
+          "live_check": "Page live on 2026-10-30, $80-120/h"
+        }
+      ],
+      "source_pointers": {
+        "note": "Found by web search on 2026-10-30 and not yet read in full. Open each source and confirm it before citing it.",
+        "catalogues": [
+          "https://metr.org/agent-incidents/",
+          "https://incidentdatabase.ai/"
+        ],
+        "method_reference": "https://arxiv.org/abs/2604.09104",
+        "incident_to_check": "https://incidentdatabase.ai/cite/1784"
+      }
+    },
+    {
+      "priority": 3,
+      "repo": "agent-syscall-trace",
+      "gap": "Rust systems programming, kernel-level visibility, network telemetry, threat modeling",
+      "targets": [
+        {
+          "company": "Cefense",
+          "role": "Founding Engineer",
+          "location": "Remote US",
+          "url": "https://www.cefense.com/careers",
+          "live_check": "One open role listed on 2026-10-30; 1-year minimum per Wellfound 4793778"
+        },
+        {
+          "company": "Lucid Computing",
+          "role": "Member of Technical Staff",
+          "location": "Remote allowed",
+          "url": "https://jobs.ashbyhq.com/lucidcomputing/a19cd7c3-6ed2-4659-bf9a-1c27200319d7",
+          "live_check": "Ashby board listing on 2026-10-30; states openness to early-career candidates"
+        }
+      ]
+    },
+    {
+      "priority": 4,
+      "repo": "k8s-platform-lab",
+      "gap": "Kubernetes, GitOps, Terraform, Go",
+      "targets": [
+        {
+          "company": "Twilio",
+          "role": "Software Engineer, Platform Engineering (L2)",
+          "req": "8026207",
+          "location": "Remote US",
+          "url": "https://job-boards.greenhouse.io/twilio/jobs/8026207",
+          "live_check": "Greenhouse API on 2026-10-30, updated 2026-10-27; asks for 1-2+ years"
+        }
+      ]
+    },
+    {
+      "priority": 5,
+      "repo": "concept-erasure-lab",
+      "gap": "Interpretability tooling and experiments, concept erasure",
+      "targets": [
+        {
+          "company": "EleutherAI",
+          "role": "Researcher, Interpretability",
+          "location": "Remote",
+          "url": "https://docs.google.com/document/d/1VC3ErFnM5mSu5ZzPrwrurDpxsN5RfYp_mzh3WHI8g4w/mobilebasic",
+          "apply": "Email contact@eleuther.ai with resume, three papers to build on, and repo links",
+          "live_check": "Document readable on 2026-10-30 and still on the 80,000 Hours board on 2026-10-28; the document has no dates"
+        }
+      ]
+    },
+    {
+      "priority": 6,
+      "repo": "lean-chain-proofs",
+      "gap": "Theorem proving, formal verification tooling",
+      "targets": [
+        {
+          "company": "Beneficial AI Foundation",
+          "role": "Research Engineer",
+          "location": "Remote",
+          "url": "https://forms.gle/SjXto774aRF2iV7a9",
+          "live_check": "Form loads on 2026-10-30, $30-70/h",
+          "caveat": "Form needs a CV link and a transcript link. Decide hosting at apply time; the SNHU transcript is the only one allowed."
+        }
+      ]
+    }
+  ],
+  "excluded_after_review": {
+    "Twilio Platform Access L2 8026211": "Already submitted 2026-10-14. The 2026-10-15 skip entry is stale.",
+    "Affirm SWE II Backend Streaming 8003020003": "Live but requires 5+ years.",
+    "Lucid Network Engineer": "Requires production network-device software.",
+    "Signant Health": "Postings found are India-based or do not confirm US remote.",
+    "Eaton Embedded": "Visible Raleigh embedded roles are Senior or Lead.",
+    "Realm Labs AI Red Teaming": "Requires a prior red-team or bug-bounty record for Fall 2026; a project does not supply that record.",
+    "OppLoans SWE I": "No matching role on the Greenhouse board on 2026-10-30.",
+    "Tilde Hardware/Kernel": "San Francisco onsite, no relocation stated.",
+    "Medpace Shiny": "Cincinnati onsite, no relocation stated.",
+    "USAble Life Web Developer I or II": "Already submitted 2026-10-19 (req DEVEL002251). The 2026-10-15 skip entry is stale."
+  }
+}

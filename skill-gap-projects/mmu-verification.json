@@ -1,0 +1,89 @@
+{
+  "status": "complete",
+  "repo_url": "https://github.com/barlowa124/mmu-verification",
+  "commit_sha": "90b222012e1119b311667d732880d1af048f78c9",
+  "setup_commands": [
+    "source scripts/toolchain.sh",
+    "scripts/build_sim.sh build"
+  ],
+  "test_command": "python3 scripts/run_regression.py --seeds 100 --out results/regression",
+  "test_result": {
+    "pass": 600,
+    "fail": 0,
+    "note": "600 runs (6 UVM tests x 100 seeds), 108000 scoreboard checks, 0 failures, 0 SVA failures, recorded in results/regression/regression.csv and summary.txt"
+  },
+  "results": [
+    {
+      "metric": "regression_runs",
+      "value": "600 (6 UVM tests x 100 seeds)",
+      "artifact_path": "results/regression/regression.csv"
+    },
+    {
+      "metric": "scoreboard_checks",
+      "value": "108000",
+      "artifact_path": "results/regression/summary.txt"
+    },
+    {
+      "metric": "scoreboard_failures",
+      "value": "0",
+      "artifact_path": "results/regression/summary.txt"
+    },
+    {
+      "metric": "sva_failures",
+      "value": "0",
+      "artifact_path": "results/regression/summary.txt"
+    },
+    {
+      "metric": "covergroup_bins_hit",
+      "value": "72/73 (one empty bin is structurally unreachable: an access fault implies a walk level)",
+      "artifact_path": "results/regression/coverage_report.md"
+    },
+    {
+      "metric": "code_coverage",
+      "value": "58.4% (5266/9020 items)",
+      "artifact_path": "results/regression/coverage_report.md"
+    },
+    {
+      "metric": "formal_tasks_passed",
+      "value": "4/4 (arbiter BMC, arbiter k-induction, TLB BMC, TLB k-induction under smtbmc z3)",
+      "artifact_path": "results/formal/"
+    },
+    {
+      "metric": "formal_view_equivalence",
+      "value": "6/6 UVM tests pass with formal models substituted for production arbiter and TLB",
+      "artifact_path": "results/formal/equiv_build.log"
+    },
+    {
+      "metric": "mutations_killed",
+      "value": "8/12 (4 survivors documented with root-cause analysis)",
+      "artifact_path": "results/mutations/mutation_results.json"
+    }
+  ],
+  "resume_bullets": [
+    "Built a UVM constrained-random environment (driver, monitor, agent, scoreboard, coverage collector) for a three-port RISC-V Sv39 MMU with a DPI-C C++ reference model, reaching 108,000 scoreboard checks with zero failures across 600 regression runs.",
+    "Wrote bound SVA checkers and proved arbiter fairness and TLB invariants by k-induction under SymbiYosys, with all four formal tasks passing under smtbmc z3.",
+    "Ran a 12-mutation bug-injection study that killed 8 mutations; survivor analysis exposed and fixed a page-table stimulus packing bug that had hidden all sub-root walks."
+  ],
+  "skills_shown": [
+    "SystemVerilog RTL (set-associative TLB, Sv39 page-table walker, round-robin arbiter)",
+    "UVM constrained-random verification with functional coverage",
+    "Assertion-based verification (bound SVA checkers)",
+    "Scoreboarding against a DPI-C C++ reference model",
+    "SymbiYosys formal verification (BMC and k-induction)",
+    "Mutation testing and coverage closure reporting",
+    "Python regression and report tooling",
+    "Memory-subsystem microarchitecture (TLB, page-table walk, arbitration, sfence invalidation)"
+  ],
+  "limits": [
+    "No commercial simulator used; all simulation runs on Verilator 5.053 with the antmicro UVM-for-Verilator port.",
+    "Yosys cannot parse the production RTL's packed-struct arrays, so the formal proofs run on hand-converted Yosys-compatible models; the same UVM suite passes against those models as an equivalence check.",
+    "The TLB proof uses a reduced 4-set x 2-way instance for solver tractability while keeping the same replacement, lookup, fill, invalidation, and uniqueness logic.",
+    "No liveness engine ships in the toolchain (super_prove absent), so starvation-freedom is proved as a bounded property under a fairness assumption on ready.",
+    "Four mutations survive: two are performance-only degradations invisible to a correctness scoreboard, and two require scenarios the testbench does not generate; each is analyzed in results/mutations/ANALYSIS.md.",
+    "Code coverage is 58.4%; functional coverage is 72/73 bins with the single empty cross bin documented as structurally unreachable."
+  ],
+  "target_reqs": [
+    "NVIDIA JR2026341",
+    "Marvell 2604506"
+  ]
+}

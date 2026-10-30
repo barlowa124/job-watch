@@ -1,0 +1,60 @@
+{
+  "status": "done",
+  "repo_url": "https://github.com/barlowa124/concept-erasure-lab",
+  "commit_sha": "9b6ef34d237e8ed93ab7558279ce317910a511de",
+  "setup_commands": [
+    "uv venv .venv && source .venv/bin/activate",
+    "uv pip install torch transformers numpy matplotlib scikit-learn pytest concept-erasure",
+    "cd experiments && python extract_acts.py && python sweep.py && python behavior.py && python make_plots.py"
+  ],
+  "test_command": "python -m pytest tests -q",
+  "test_result": {
+    "pass": 5,
+    "fail": 0,
+    "note": "5 passed; 0 failed"
+  },
+  "results": [
+    {
+      "metric": "Closed-form guarantee",
+      "value": "fit-data cross-covariance with concept zeroed below 1e-6; erased points agree with reference concept-erasure package under 0.5 max abs",
+      "artifact_path": "results/pytest.log"
+    },
+    {
+      "metric": "Linear probe after erasure",
+      "value": "dropped to majority baseline at all 30 SmolLM2-135M layers (from ~0.97-1.0 pre-erasure at most middle layers)",
+      "artifact_path": "results/sweep.json"
+    },
+    {
+      "metric": "Nonlinear recovery",
+      "value": "MLP probe on erased activations recovered 0.86-0.99 held-out accuracy at most middle and late layers",
+      "artifact_path": "results/sweep.json"
+    },
+    {
+      "metric": "Behavioral effect",
+      "value": "he-she logit gap collapsed from +0.96 to -0.15 with a layer-12 erasure hook; late-layer hooks amplified to +12.7 or flipped to -9.9",
+      "artifact_path": "results/behavior.json"
+    }
+  ],
+  "resume_bullets": [
+    "Implemented LEACE (Belrose et al. 2023) closed-form concept erasure from scratch in PyTorch, verified the erased cross-covariance guarantee and oblique projection structure, and validated against EleutherAI's reference package.",
+    "Ran a 30-layer probe sweep on SmolLM2-135M residual streams: the concept is strongly linearly encoded before erasure and at baseline after, while a nonlinear probe recovers 0.86-0.99 held-out accuracy on erased activations.",
+    "Measured behavioral effect via forward hooks: a layer-12 erasure collapses the he-she next-token logit gap from +0.96 to -0.15, while late-layer hooks amplify it to +12.7 or flip it to -9.9."
+  ],
+  "skills_shown": [
+    "interpretability experiments on residual streams",
+    "linear and nonlinear probing",
+    "closed-form covariance whitening and SVD erasure (LEACE)",
+    "parity testing against a reference implementation",
+    "forward-hook behavioral measurement",
+    "keeping and reporting negative results"
+  ],
+  "limits": [
+    "480 prompts over one pronoun pair; per-layer accuracies carry a few points of noise.",
+    "Erasure evaluated at the last token position only; multi-layer and embedding-space erasure not tried.",
+    "SmolLM2-135M results do not transfer to larger or instruction-tuned models.",
+    "acts.pt (16 MB) is gitignored; regenerate with experiments/extract_acts.py."
+  ],
+  "target_reqs": [
+    "EleutherAI Researcher, Interpretability (remote)"
+  ]
+}
